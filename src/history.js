@@ -29,7 +29,15 @@ const SECRET = new RegExp(
     /\bwhsec_[\w-]{16,}/,
     /\bGOCSPX-[\w-]{16,}/,
     /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+/,
-    /\b[\w-]*(?:password|passwd|secret|token|api[_ -]?key|şifre|parola)[\w-]*\s*[:=]\s*\S+/,
+    // Password-like words always hide the value. In doubt, skip: a leaked secret is worse.
+    /\b[\w-]*(?:password|passwd|secret|şifre|parola)[\w-]*\s*[:=]\s*\S+/,
+    // A token or API key after an equals sign always hides the value.
+    /\b[\w-]*(?:token|api[_ -]?key)[\w-]*\s*=\s*\S+/,
+    // After a colon, keep sentences such as "fix the token: refresh bug" and skip values
+    // that look like credentials (a digit, an underscore or hyphen, or ten+ characters).
+    /\b[\w-]*(?:token|api[_ -]?key)[\w-]*\s*:[ \t]*(?:\S*\d\S*|\S*[_-]\S*|\S{10,})/,
+    // Also skip a single value at the end, where no further words follow: "set token: qwerty".
+    /\b[\w-]*(?:token|api[_ -]?key)[\w-]*\s*:[ \t]*\S+[ \t]*(?:$|[.,;!?]+[ \t]*$)/,
   ]
     .map((pattern) => pattern.source)
     .join('|'),
