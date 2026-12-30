@@ -6,8 +6,22 @@ import { toName } from './names.js';
 import { openStore } from './store.js';
 
 const MAX_COMMANDS = 20;
+const MAX_TITLE_LENGTH = 60;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const reply = (text) => ({ content: [{ type: 'text', text }] });
+
+function commandTitle(text) {
+  const line = text.replace(/\s+/g, ' ').trim();
+  if (line.length <= MAX_TITLE_LENGTH) return line;
+
+  const parts = [];
+  for (const { segment } of graphemes.segment(line)) {
+    if (parts.length === MAX_TITLE_LENGTH) return parts.slice(0, -1).join('').trimEnd() + '…';
+    parts.push(segment);
+  }
+  return line;
+}
 
 /** Builds the MCP server. Checks for history changes on every suggestion, so new prompts count right away. */
 export async function createServer({
@@ -37,7 +51,7 @@ export async function createServer({
     const message = (values) => ({
       messages: [{ role: 'user', content: { type: 'text', text: fillTemplate(text, values) } }],
     });
-    const config = { title: text.slice(0, 60), description };
+    const config = { title: commandTitle(text), description };
     commands.set(
       name,
       variables.length
