@@ -18,6 +18,9 @@ const VARIABLES = [
   // They stay files when next to a slash or before a file extension.
   ['date', /(?<![\p{L}\p{N}/])\d{1,2}\.\d{1,2}\.\d{4}(?![\p{L}\p{N}/]|\.[\p{L}\p{N}])/gu],
   ['date', /(?<![\p{L}\p{N}/])\d{1,2}\/\d{1,2}\/\d{4}(?![\p{L}\p{N}/]|\.[\p{L}\p{N}])/gu],
+  // After quoted text, so an address in quotes stays {text}. The last domain part must be
+  // letters, so package versions such as lodash@4.17.21 and @angular/core@17.0.1 stay text.
+  ['email', /(?<![\p{L}\p{N}_.%+-])[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu],
   // Match a drive or UNC path before the filename alone can become a placeholder.
   ['path', /(?<![\p{L}\p{N}_/\\])(?:[A-Za-z]:[\\/]|\\\\[\p{L}\p{N}_.-]+\\)[\p{L}\p{M}\p{N}_.@/\\-]+(?<![.@])/gu],
   // Needs a leading slash, two separators or a file extension, so that "and/or" stays text.
@@ -57,7 +60,7 @@ function makeTemplate(text, escapeBraces) {
     );
   }
   const seen = {};
-  return template.replace(/\{\{|\}\}|\{(url|text|path|ip|version|date|time|commit|number)\}/g, (whole, name) => {
+  return template.replace(/\{\{|\}\}|\{(url|text|email|path|ip|version|date|time|commit|number)\}/g, (whole, name) => {
     if (name === undefined) return whole;
     seen[name] = (seen[name] ?? 0) + 1;
     return seen[name] === 1 ? `{${name}}` : `{${name}${seen[name]}}`;

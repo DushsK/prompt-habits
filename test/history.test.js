@@ -131,3 +131,28 @@ test('reuses parsed entries only while the history file is unchanged', async (t)
   assert.notEqual(recreated[0], replaced[0]);
   assert.equal(recreated[1], first[1]);
 });
+
+test('a colon after token needs a value that looks like a credential', () => {
+  for (const text of [
+    'fix the token: refresh bug',
+    'explain the api key: rotation policy',
+  ]) {
+    assert.ok(isKept(text), text);
+  }
+  const fake = (prefix) => prefix + 'abcdefghij'.repeat(2) + '1234567890';
+  for (const text of [
+    'set token: abc123secret',
+    'use password: hunter2',
+    'update the password: reset flow docs',
+    'my password: qwerty',
+    'set password: letmein',
+    'set token: longsecretvalue',
+    'set token: qwerty',
+    'api key: 9f8e7d6c5b4a',
+    `use token: ${fake('')}`,
+  ]) {
+    assert.ok(!isKept(text), text);
+  }
+  // An equals sign stays a credential even when the value looks harmless.
+  assert.ok(!isKept('set token=refresh'));
+});

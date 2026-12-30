@@ -30,7 +30,15 @@ const SECRET = new RegExp(
     /\bGOCSPX-[\w-]{16,}/,
     /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+/,
     // No \b in front: it doesn't see ş as a letter, so it would miss "şifre". Endings may be Turkish too (parolası).
-    /(?:password|passwd|secret|token|api[_ -]?key|ş[iİ]fre|parola)[\wçğıöşüİ-]*\s*[:=]\s*\S+/,
+    // Password-like words always hide the value. In doubt, skip: a leaked secret is worse.
+    /(?:password|passwd|secret|ş[iİ]fre|parola)[\wçğıöşüİ-]*\s*[:=]\s*\S+/,
+    // A token or API key after an equals sign always hides the value.
+    /(?:token|api[_ -]?key)[\wçğıöşüİ-]*\s*=\s*\S+/,
+    // After a colon, keep sentences such as "fix the token: refresh bug" and skip values
+    // that look like credentials (a digit, an underscore or hyphen, or ten+ characters).
+    /(?:token|api[_ -]?key)[\wçğıöşüİ-]*\s*:\s*(?:\S*\d\S*|\S*[_-]\S*|\S{10,})/,
+    // Also skip a single value at the end of a line, where no further words follow: "set token: qwerty".
+    /(?:token|api[_ -]?key)[\wçğıöşüİ-]*\s*:\s*\S+[ \t]*(?:[\r\n]|$)/,
   ]
     .map((pattern) => pattern.source)
     .join('|'),
